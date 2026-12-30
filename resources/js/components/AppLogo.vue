@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import { Type } from '@lucide/vue';
 </script>
 
 <template>
-    <div class="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-        <AppLogoIcon class="size-5 fill-current text-white dark:text-black" />
-    </div>
-    <div class="ml-1 grid flex-1 text-left text-sm">
-        <span class="mb-0.5 truncate leading-none font-semibold">Laravel Starter Kit</span>
-    </div>
+    <span class="flex items-center gap-2.5">
+        <span class="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+            <Type class="size-5" aria-hidden="true" />
+        </span>
+        <span class="flex items-baseline gap-2 max-sm:sr-only">
+            <span class="text-lg font-bold tracking-tight">pr0texter</span>
+            <span class="text-muted-foreground text-xs font-medium">Beta</span>
+        </span>
+    </span>
 </template>

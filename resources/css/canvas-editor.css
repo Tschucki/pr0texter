@@ -4,7 +4,13 @@
 }
 
 .canvas-layer-image {
-    @apply pointer-events-auto absolute cursor-move touch-none outline-none select-none;
+    @apply pointer-events-auto absolute cursor-move outline-none select-none;
+    -webkit-touch-callout: none;
+}
+
+/* Nur das gewählte Bild fängt Wischgesten ab, über allen anderen lässt sich die Seite scrollen. */
+.canvas-layer-image.is-selected {
+    touch-action: none;
 }
 
 .canvas-layer-image img {
@@ -13,7 +19,7 @@
 
 .canvas-layer-image:hover,
 .canvas-layer-image.is-selected {
-    outline: calc(2px / var(--canvas-zoom)) solid #0ea5e9;
+    outline: calc(2px / var(--canvas-zoom)) solid var(--color-brand);
 }
 
 .canvas-layer-missing {
@@ -21,11 +27,18 @@
 }
 
 .canvas-layer-handle {
-    @apply absolute touch-none rounded-full border-white bg-sky-500;
+    @apply bg-brand absolute touch-none rounded-full border-white;
     --size: calc(16px / var(--canvas-zoom));
     width: var(--size);
     height: var(--size);
     border-width: calc(2px / var(--canvas-zoom));
+}
+
+/* Trefferfläche für Finger: mindestens 44px, egal wie klein die Leinwand gerade ist. */
+.canvas-layer-handle::before {
+    content: '';
+    position: absolute;
+    inset: calc(-16px / var(--canvas-zoom));
 }
 
 .canvas-layer-handle.nw,
@@ -59,7 +72,7 @@
 }
 
 .canvas-layer-guide {
-    @apply absolute bg-pink-500;
+    @apply absolute bg-cyan-400;
 }
 
 /* Bleibt auf kleinen Bildschirmen lesbar, obwohl die Leinwand herunterskaliert ist. */
@@ -77,8 +90,46 @@
 }
 
 .ProseMirror.post-canvas {
-    min-height: 240px;
+    min-height: 160px;
     outline: none;
+    /* Zoom auf Doppeltipp abschalten, sonst wartet jeder Tipp auf den zweiten. */
+    touch-action: manipulation;
+}
+
+/* Schreiben auf dem Handy: Text in Bildschirmbreite statt der verkleinerten Leinwand. */
+.is-writing .post-canvas {
+    width: 100%;
+    min-height: calc((100dvh - 8rem) / var(--canvas-zoom));
+    padding: 24px;
+    overflow-wrap: anywhere;
+}
+
+.is-writing .canvas-floats {
+    display: none;
+}
+
+.toolbar-divider {
+    @apply bg-border mx-1 h-5 w-px;
+}
+
+.mobile-bar {
+    @apply bg-card fixed inset-x-0 z-30 border-t;
+    bottom: var(--keyboard-inset, 0px);
+    /* Über der Tastatur gibt es keinen Home-Balken, dem man ausweichen müsste. */
+    padding-bottom: max(0px, env(safe-area-inset-bottom) - var(--keyboard-inset, 0px));
+}
+
+/* 44px, auf sehr schmalen Handys etwas weniger, damit immer alle in eine Zeile passen. */
+.bar-button {
+    @apply h-11 min-w-0 shrink grow-0 basis-11 px-0;
+}
+
+.chip {
+    @apply bg-accent/60 active:bg-accent aria-pressed:bg-accent aria-pressed:text-brand inline-flex items-center justify-center gap-2 rounded-lg font-medium;
+}
+
+.chip svg {
+    @apply size-[18px] shrink-0;
 }
 
 .ProseMirror .selectedCell::after {

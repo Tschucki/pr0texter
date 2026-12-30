@@ -1,36 +1,56 @@
 <script setup lang="ts">
 import { CanvasDocument, canvasImages, CanvasImages } from '@/canvas/extension';
+import { removeUnusedImages } from '@/canvas/files';
 import { CANVAS_WIDTH, PADDING_Y, placeImage } from '@/canvas/layout';
 import { cloneCanvas, type Snapshot } from '@/canvas/render';
 import { loadDraft, saveDraft } from '@/canvas/storage';
-import { loadImage, type LoadedImage, uploadImage } from '@/canvas/upload';
-import { Heading1, ImageIcon, PilcrowSquare } from '@lucide/vue';
+import { importImage, type ImportedImage } from '@/canvas/upload';
+import { toast } from '@/composables/useToast';
+import { receiveIncoming } from '@/pwa/incoming';
+import { takeNewPost } from '@/pwa/launch';
+import { Images } from '@lucide/vue';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import TextAlign from '@tiptap/extension-text-align';
 import { Color, FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorContent, Editor as TiptapEditor } from '@tiptap/vue-3';
-import { BubbleMenu } from '@tiptap/vue-3/menus';
 import { useDebounceFn, useElementSize, useEventListener } from '@vueuse/core';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watchEffect } from 'vue';
 import CanvasImageLayer from './CanvasImageLayer.vue';
-import ColorMenu from './ColorMenu.vue';
 import EditorToolbar from './EditorToolbar.vue';
-import ToolbarButton from './ToolbarButton.vue';
+import MobileBar from './MobileBar.vue';
+import type { EditorMode } from './types';
 
-const props = defineProps<{ storageKey: string; placeholder: string }>();
+const props = defineProps<{ storageKey: string; placeholder: string; compact: boolean }>();
 const emit = defineEmits<{ change: [] }>();
+const mode = defineModel<EditorMode>('mode', { required: true });
 
 const editor = shallowRef<TiptapEditor>();
 const viewport = useTemplateRef<HTMLElement>('viewport');
 const layer = useTemplateRef<InstanceType<typeof CanvasImageLayer>>('layer');
-const bubbleInput = useTemplateRef<HTMLInputElement>('bubbleInput');
-const uploads = ref(0);
-const error = ref('');
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
+const selectedImage = ref<string | null>(null);
+const importing = ref(0);
 
-/** Die Leinwand ist immer 1052px breit und wird auf schmalen Bildschirmen als Ganzes verkleinert. */
+/** Schriftgröße beim Schreiben auf dem Handy: 24px auf der Leinwand werden zu gut lesbaren 17px. */
+const WRITING_ZOOM = 0.7;
+
+/**
+ * Die Leinwand ist immer 1052px breit und wird auf schmalen Bildschirmen als Ganzes verkleinert. Beim Schreiben auf
+ * dem Handy bricht der Text dagegen in Bildschirmbreite um, sonst wäre er unlesbar klein.
+ */
 const { width: viewportWidth } = useElementSize(viewport);
-const zoom = computed(() => (viewportWidth.value ? Math.min(1, viewportWidth.value / CANVAS_WIDTH) : 1));
+const writing = computed(() => props.compact && mode.value === 'text');
+const zoom = computed(() => {
+    if (writing.value) return WRITING_ZOOM;
+
+    return viewportWidth.value ? Math.min(1, viewportWidth.value / CANVAS_WIDTH) : 1;
+});
+const stageWidth = computed(() => (writing.value ? viewportWidth.value / WRITING_ZOOM : CANVAS_WIDTH));
+const imageCount = ref(0);
+
+// Beim Anordnen soll ein Tipp auf Text keine Tastatur öffnen.
+watchEffect(() => editor.value?.setEditable(!props.compact || mode.value === 'text', false));
 
 const BorderlessTable = Table.extend({
     addAttributes() {
@@ -46,9 +66,13 @@ const BorderlessTable = Table.extend({
 });
 
 let dirty = false;
+let saveFailed = false;
 const save = () => {
-    if (dirty && editor.value) saveDraft(props.storageKey, editor.value.getJSON());
+    if (!dirty || !editor.value) return;
     dirty = false;
+    const failed = !saveDraft(props.storageKey, editor.value.getJSON());
+    if (failed && !saveFailed) toast('Der Entwurf kann nicht gespeichert werden, der Speicher des Browsers ist voll.', { tone: 'error' });
+    saveFailed = failed;
 };
 const saveSoon = useDebounceFn(save, 400);
 
@@ -71,8 +95,12 @@ onMounted(() => {
             TableCell,
         ],
         content: draft?.content ?? props.placeholder,
-        autofocus: 'start',
+        // Am Handy würde der Fokus sofort die Tastatur öffnen.
+        autofocus: props.compact ? false : 'start',
         editorProps: {
+            // Platz für Kopfzeile und Werkzeugleisten, damit der Cursor beim Tippen nie darunter verschwindet.
+            scrollThreshold: { top: 130, right: 0, bottom: 90, left: 0 },
+            scrollMargin: { top: 140, right: 0, bottom: 110, left: 0 },
             attributes: { class: 'post-canvas', spellcheck: 'true' },
             handlePaste: (_view, event) => insertFiles(event.clipboardData?.files),
             handleDrop: (_view, event, _slice, moved) => !moved && insertFiles(event.dataTransfer?.files, toCanvas(event)),
@@ -82,9 +110,17 @@ onMounted(() => {
             saveSoon();
             emit('change');
         },
+        onTransaction: ({ editor }) => {
+            imageCount.value = canvasImages(editor).length;
+        },
     });
+    imageCount.value = canvasImages(editor.value).length;
     emit('change');
     importLegacyImages(draft?.legacyImages ?? []);
+    removeUnusedImages().catch(() => undefined);
+
+    if (takeNewPost()) reset();
+    receiveIncoming(insertFiles, insertText);
 });
 
 useEventListener('pagehide', save);
@@ -108,91 +144,132 @@ function cursorPosition() {
     return { y: Math.max(PADDING_Y, toCanvas({ clientX: left, clientY: top }).y) };
 }
 
-function addImage({ src, width, height }: LoadedImage, alt: string, at: { x?: number; y: number }) {
+function addImage({ src, width, height, persisted }: ImportedImage, alt: string, at: { x?: number; y: number }) {
     if (!editor.value) return;
     const images = canvasImages(editor.value);
     const id = Math.random().toString(36).slice(2, 10);
     editor.value.commands.setCanvasImages([...images, { id, src, alt, wrap: 'auto', ...placeImage(images, width, height, at) }]);
-    layer.value?.select(id);
+    if (!persisted) toast('Kein Speicherplatz: Dieses Bild ist nach dem Neuladen weg.', { tone: 'error' });
+
+    return id;
 }
 
-/** Lädt Bilddateien hoch und setzt sie an den Ablagepunkt oder neben die Cursorzeile. */
+/** Übernimmt Bilddateien an den Ablagepunkt oder neben die Cursorzeile. */
 function insertFiles(files: Iterable<File> | null | undefined, at?: { x: number; y: number }): boolean {
     const images = [...(files ?? [])].filter(({ type }) => type.startsWith('image/'));
-    if (!images.length) return false;
+    if (images.length) placeFiles(images, at);
 
-    const position = at ?? cursorPosition();
-    error.value = '';
-    images.forEach(async (file) => {
-        uploads.value++;
-        try {
-            addImage(await uploadImage(file), file.name, position);
-        } catch (reason) {
-            error.value = `"${file.name}" konnte nicht hochgeladen werden: ${(reason as Error).message}`;
-        } finally {
-            uploads.value--;
-        }
-    });
-
-    return true;
+    return images.length > 0;
 }
 
-/** Bilder aus alten Entwürfen übernehmen; bereits vom Server gelöschte fallen dabei weg. */
+async function placeFiles(files: File[], at?: { x: number; y: number }) {
+    // Nur auf der echten Leinwand gibt es eine Position, an der das Bild landen kann.
+    if (props.compact) mode.value = 'layout';
+    await nextTick();
+    const position = at ?? cursorPosition();
+
+    await Promise.all(
+        files.map(async (file) => {
+            importing.value++;
+            try {
+                const id = addImage(await importImage(file), file.name, position);
+                if (id) (await layer.value?.select(id))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            } catch (reason) {
+                toast(`"${file.name}" konnte nicht eingefügt werden: ${(reason as Error).message}`, { tone: 'error' });
+            } finally {
+                importing.value--;
+            }
+        }),
+    );
+}
+
+/** Hängt geteilten Text ans Ende an. */
+function insertText(text: string) {
+    const paragraphs = text.split(/\n+/).map((line) => ({ type: 'paragraph', content: line ? [{ type: 'text', text: line }] : [] }));
+    editor.value?.commands.insertContentAt(editor.value.state.doc.content.size, paragraphs);
+}
+
+/** Bilder aus alten Entwürfen auf das Gerät holen; bereits vom Server gelöschte fallen dabei weg. */
 async function importLegacyImages(images: { src: string; alt: string; width: number | null }[]) {
     for (const { src, alt, width } of images) {
-        const image = await loadImage(src).catch(() => null);
+        const image = await fetch(src)
+            .then((response) => (response.ok ? response.blob() : Promise.reject()))
+            .then(importImage)
+            .catch(() => null);
         if (!image) continue;
         const scale = width ? width / image.width : 1;
-        addImage({ src, width: image.width * scale, height: image.height * scale }, alt, { y: PADDING_Y });
+        addImage({ ...image, width: image.width * scale, height: image.height * scale }, alt, { y: PADDING_Y });
     }
 }
 
-function onBubbleFiles() {
-    insertFiles(bubbleInput.value?.files);
-    if (bubbleInput.value) bubbleInput.value.value = '';
+function pickImages() {
+    fileInput.value?.click();
+}
+
+function onPicked(event: Event) {
+    const input = event.target as HTMLInputElement;
+    insertFiles([...(input.files ?? [])]);
+    input.value = '';
 }
 
 function reset() {
-    if (!confirm('Inhalt zurücksetzen?')) return;
-    editor.value?.chain().setCanvasImages([]).setContent('<p></p>').focus().run();
+    editor.value?.chain().setCanvasImages([]).setContent('<p></p>').run();
+    toast('Neuer Post begonnen.', { action: { label: 'Rückgängig', run: () => editor.value?.commands.undo() } });
 }
 
 defineExpose({
-    snapshot: (): Snapshot | null =>
-        editor.value ? { element: cloneCanvas(editor.value.view.dom), images: layer.value?.loadedImages() ?? [] } : null,
+    reset,
+    snapshot: async (): Promise<Snapshot | null> => {
+        const images = (await layer.value?.loadedImages()) ?? [];
+
+        return editor.value ? { element: cloneCanvas(editor.value.view.dom), images } : null;
+    },
 });
 </script>
 
 <template>
-    <div class="bg-background overflow-clip rounded-lg border">
-        <template v-if="editor">
-            <EditorToolbar :editor="editor" :uploading="uploads > 0" @images="insertFiles" @reset="reset" />
+    <div>
+        <div
+            v-if="editor && !compact"
+            class="bg-card sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 mb-4 rounded-lg border shadow-lg shadow-black/30"
+        >
+            <EditorToolbar :editor="editor" :importing="importing > 0" @pick-images="pickImages" />
+        </div>
+        <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" data-testid="image-input" @change="onPicked" />
 
-            <BubbleMenu :editor="editor" :options="{ placement: 'bottom' }" class="z-20">
-                <div class="bg-background flex items-center gap-1 rounded-lg border p-1 shadow-lg">
-                    <ToolbarButton label="Fett" @click="editor.chain().focus().toggleBold().run()"
-                        ><strong class="size-4 leading-4">B</strong></ToolbarButton
-                    >
-                    <ToolbarButton label="Absatz" @click="editor.chain().focus().setParagraph().run()"
-                        ><PilcrowSquare class="size-4"
-                    /></ToolbarButton>
-                    <ToolbarButton label="Überschrift 1" @click="editor.chain().focus().toggleHeading({ level: 1 }).run()">
-                        <Heading1 class="size-4" />
-                    </ToolbarButton>
-                    <ColorMenu :editor="editor" />
-                    <ToolbarButton label="Bild einfügen" @click="bubbleInput?.click()"><ImageIcon class="size-4" /></ToolbarButton>
-                    <input ref="bubbleInput" type="file" accept="image/*" multiple class="hidden" @change="onBubbleFiles" />
-                </div>
-            </BubbleMenu>
-        </template>
-
-        <p v-if="error" role="alert" class="text-destructive border-b px-4 py-2 text-sm">{{ error }}</p>
-
-        <div ref="viewport" class="min-h-60 overflow-hidden bg-[#161618] contain-inline-size">
-            <div class="relative" :style="{ width: `${CANVAS_WIDTH}px`, zoom, '--canvas-zoom': zoom }">
+        <div
+            ref="viewport"
+            :class="[
+                'min-h-60 overflow-hidden contain-inline-size',
+                { 'rounded-lg border': !compact },
+                { 'bg-canvas': writing, 'p-3': compact && !writing },
+            ]"
+        >
+            <div :class="['relative', { 'is-writing': writing }]" :style="{ width: `${stageWidth}px`, zoom, '--canvas-zoom': zoom }">
                 <EditorContent v-if="editor" :editor="editor" />
-                <CanvasImageLayer v-if="editor" ref="layer" :editor="editor" :zoom="zoom" />
+                <CanvasImageLayer
+                    v-if="editor"
+                    v-show="!writing"
+                    ref="layer"
+                    v-model:selected="selectedImage"
+                    :editor="editor"
+                    :zoom="zoom"
+                    :compact="compact"
+                />
             </div>
         </div>
+
+        <template v-if="editor && compact">
+            <button
+                v-if="writing && imageCount"
+                type="button"
+                class="text-muted-foreground flex w-full items-center justify-center gap-2 px-4 py-3 text-sm"
+                @click="mode = 'layout'"
+            >
+                <Images class="size-4" />
+                {{ imageCount === 1 ? '1 Bild' : `${imageCount} Bilder` }} im Layout ansehen
+            </button>
+            <MobileBar v-model:selected="selectedImage" :editor="editor" :mode="mode" :importing="importing > 0" @pick-images="pickImages" />
+        </template>
     </div>
 </template>

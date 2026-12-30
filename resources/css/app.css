@@ -15,6 +15,10 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
 
+    /* Akzent für Text und Symbole auf dunklem Grund; Flächen mit weißer Schrift nehmen das dunklere --primary. */
+    --color-brand: #ee4d2e;
+    --color-canvas: #161618;
+
     --color-background: hsl(var(--background));
     --color-foreground: hsl(var(--foreground));
 
@@ -59,20 +63,6 @@
     --color-sidebar-ring: hsl(var(--sidebar-ring));
 }
 
-@layer utilities {
-    .prose {
-        --tw-prose-invert-bullets: hsl(var(--border)) !important;
-        --tw-prose-invert-counters: hsl(var(--border)) !important;
-        --tw-prose-invert-quote-borders: hsl(var(--border)) !important;
-        --tw-prose-quote-borders: hsl(var(--border)) !important;
-        --tw-prose-invert-hr: hsl(var(--border)) !important;
-        --tw-prose-hr: hsl(var(--border)) !important;
-        --tw-prose-invert-captions: hsl(var(--border)) !important;
-        --tw-prose-invert-th-borders: hsl(var(--border)) !important;
-        --tw-prose-invert-td-borders: hsl(var(--border)) !important;
-    }
-}
-
 @layer base {
     :root {
         --background: 0 0% 100%;
@@ -99,7 +89,7 @@
         --chart-3: 197 37% 24%;
         --chart-4: 43 74% 66%;
         --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
+        --radius: 0.625rem;
         --sidebar-background: 0 0% 98%;
         --sidebar-foreground: 240 5.3% 26.1%;
         --sidebar-primary: 0 0% 10%;
@@ -111,25 +101,25 @@
     }
 
     .dark {
-        --background: 0 0% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 6.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 84% 60%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
+        --background: 240 7% 5.5%;
+        --foreground: 240 6% 96%;
+        --card: 240 5% 10.5%;
+        --card-foreground: 240 6% 96%;
+        --popover: 240 5% 12%;
+        --popover-foreground: 240 6% 96%;
+        --primary: 9 72% 48%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 240 5% 16%;
+        --secondary-foreground: 240 6% 96%;
+        --muted: 240 5% 10.5%;
+        --muted-foreground: 240 5% 66%;
+        --accent: 240 5% 18%;
+        --accent-foreground: 240 6% 96%;
+        --destructive: 0 84% 64%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 240 5% 18%;
+        --input: 240 5% 22%;
+        --ring: 9 85% 56%;
         --chart-1: 220 70% 50%;
         --chart-2: 160 60% 45%;
         --chart-3: 30 80% 55%;
@@ -162,5 +152,36 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+@layer components {
+    /* Rechtstexte aus Markdown */
+    .legal-text {
+        @apply prose prose-invert prose-headings:tracking-tight prose-a:text-brand mx-auto w-full max-w-3xl px-4 py-8 wrap-break-word hyphens-auto md:px-6;
+    }
+
+    .help h3 {
+        @apply mb-1.5 text-base font-semibold;
+    }
+
+    .help p {
+        @apply text-muted-foreground mb-2;
+    }
+
+    .help a {
+        @apply text-brand underline-offset-4 hover:underline;
+    }
+
+    .help dl > div {
+        @apply flex items-baseline gap-3 border-t py-2;
+    }
+
+    .help dt {
+        @apply w-24 shrink-0 font-medium;
+    }
+
+    .help dd {
+        @apply text-muted-foreground;
     }
 }

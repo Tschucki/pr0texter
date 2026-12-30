@@ -1,1 +1,48 @@
-{"name":"pr0texter","short_name":"pr0texter","icons":[{"src":"/android-chrome-192x192.png","sizes":"192x192","type":"image/png"},{"src":"/android-chrome-512x512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#ffffff","background_color":"#ffffff","display":"standalone"}
+{
+    "id": "/",
+    "name": "pr0texter",
+    "short_name": "pr0texter",
+    "description": "Text und Bilder für pr0gramm-Posts gestalten: frei platzieren, als Bild speichern oder teilen. Auch offline.",
+    "lang": "de",
+    "dir": "ltr",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#0d0d0f",
+    "theme_color": "#0d0d0f",
+    "categories": ["graphics", "photo", "productivity", "social"],
+    "icons": [
+        { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/icon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+        { "src": "/icon-monochrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+    ],
+    "screenshots": [
+        { "src": "/screenshots/handy-text.png", "sizes": "1170x2532", "type": "image/png", "form_factor": "narrow", "label": "Text schreiben in Lesegröße" },
+        { "src": "/screenshots/handy-layout.png", "sizes": "1170x2532", "type": "image/png", "form_factor": "narrow", "label": "Bilder frei platzieren, der Text weicht aus" },
+        { "src": "/screenshots/handy-fertig.png", "sizes": "1170x2532", "type": "image/png", "form_factor": "narrow", "label": "Fertiges Bild teilen, speichern oder kopieren" },
+        { "src": "/screenshots/desktop.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "Editor mit Vorschau am Desktop" }
+    ],
+    "shortcuts": [
+        { "name": "Neuer Post", "url": "/#neu", "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" }] }
+    ],
+    "share_target": {
+        "action": "/teilen",
+        "method": "POST",
+        "enctype": "multipart/form-data",
+        "params": { "title": "title", "text": "text", "url": "url", "files": [{ "name": "images", "accept": ["image/*"] }] }
+    },
+    "file_handlers": [
+        {
+            "action": "/",
+            "accept": {
+                "image/png": [".png"],
+                "image/jpeg": [".jpg", ".jpeg"],
+                "image/webp": [".webp"],
+                "image/gif": [".gif"],
+                "image/avif": [".avif"]
+            }
+        }
+    ],
+    "launch_handler": { "client_mode": ["navigate-existing", "auto"] }
+}

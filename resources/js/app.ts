@@ -6,12 +6,16 @@ import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { route, ZiggyVue } from 'ziggy-js';
 import { initializeTheme } from './composables/useAppearance';
+import { watchInstallability } from './pwa/install';
+import { readLaunchCommand } from './pwa/launch';
+import { registerServiceWorker } from './pwa/serviceWorker';
 
 // @routes liefert nur die Routenliste, die Funktion selbst kommt aus dem Bundle.
 globalThis.route = route;
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+readLaunchCommand();
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => resolvePageComponent(`./pages/${name}.vue`, import.meta.glob<DefineComponent>('./pages/**/*.vue')),
@@ -22,9 +26,13 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#4B5563',
+        color: '#ee4d2e',
     },
 });
 
 // This will set light / dark mode on page load...
 initializeTheme();
+
+watchInstallability();
+// Mit laufendem Vite-Server gibt es nichts zwischenzuspeichern, ein alter Worker räumt sich dort selbst weg.
+if (import.meta.env.PROD) window.addEventListener('load', registerServiceWorker, { once: true });

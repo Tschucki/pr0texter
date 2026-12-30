@@ -1,47 +1,29 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
+import { ChevronRight } from '@lucide/vue';
 
-defineProps({
-    templates: {
-        type: Array as () => {
-            title: string;
-            description: string;
-            slug: string;
-        }[],
-        required: true,
-    },
-});
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Neuen Post erstellen',
-        href: '/',
-    },
-    {
-        title: 'Template auswählen',
-        href: '/',
-    },
-];
+defineProps<{ templates: { title: string; description: string | null; slug: string }[] }>();
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head title="Template auswählen" />
 
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-            <div class="grid auto-rows-min gap-4 md:grid-cols-3">
+    <AppLayout>
+        <div class="mx-auto w-full max-w-5xl px-4 py-8 md:px-6">
+            <h1 class="mb-6 text-2xl font-bold tracking-tight">Womit möchtest du anfangen?</h1>
+            <div class="grid gap-3 md:grid-cols-2">
                 <Link
+                    v-for="template in templates"
+                    :key="template.slug"
                     :href="route('post.create', template.slug)"
-                    v-for="(template, idx) in templates"
-                    :key="idx"
-                    class="border-sidebar-border/70 dark:border-sidebar-border relative aspect-video overflow-hidden rounded-xl border p-4"
+                    class="bg-card hover:border-brand/60 focus-visible:ring-ring flex items-center gap-4 rounded-lg border p-5 transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
                 >
-                    <h1 class="text-xl font-semibold">{{ template.title }}</h1>
-                    <p class="text-lg font-medium">
-                        {{ template.description }}
-                    </p>
+                    <span class="grow">
+                        <span class="block text-lg font-semibold">{{ template.title }}</span>
+                        <span class="text-muted-foreground">{{ template.description }}</span>
+                    </span>
+                    <ChevronRight class="text-muted-foreground size-5 shrink-0" />
                 </Link>
             </div>
         </div>

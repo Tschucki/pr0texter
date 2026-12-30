@@ -163,3 +163,15 @@ export function resizeImage(image: CanvasImage, corner: Corner, pointer: { x: nu
         guides: { x: snapX?.line ?? null, y: null } as Guides,
     };
 }
+
+export type Alignment = 'left' | 'center' | 'right';
+
+export function alignImage(image: CanvasImage, position: Alignment): CanvasImage {
+    const x = { left: PADDING_X, center: (CANVAS_WIDTH - image.width) / 2, right: CANVAS_WIDTH - PADDING_X - image.width }[position];
+
+    return { ...image, x: Math.round(clamp(x, 0, CANVAS_WIDTH - image.width)) };
+}
+
+export function fillWidth(image: CanvasImage): CanvasImage {
+    return { ...image, x: PADDING_X, width: CONTENT_WIDTH, height: Math.round((image.height / image.width) * CONTENT_WIDTH) };
+}

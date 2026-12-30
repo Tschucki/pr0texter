@@ -42,10 +42,15 @@ export function loadDraft(key: string): Draft | null {
     return { content: body.innerHTML, legacyImages: legacyImages.filter(({ src }) => src) };
 }
 
-export function saveDraft(key: string, content: JSONContent) {
+/** Liefert false, wenn der Browser keinen Platz mehr hat. */
+export function saveDraft(key: string, content: JSONContent): boolean {
     try {
         localStorage.setItem(`canvas_${key}`, JSON.stringify(content));
+
+        return true;
     } catch (error) {
         console.warn('Entwurf konnte nicht gespeichert werden', error);
+
+        return false;
     }
 }

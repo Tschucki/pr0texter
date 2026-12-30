@@ -1,3 +1,5 @@
+import type { Wrap } from '@/canvas/layout';
+
 export const colorOptions = [
     { name: 'Standard-Schriftfarbe', value: '#f2f5f4' },
     { name: 'Gebannt', value: '#444444' },
@@ -54,4 +56,11 @@ export const fontFamilyOptions = [
     { name: 'Times New Roman', value: '"Times New Roman", Times, serif' },
     { name: 'Verdana', value: 'Verdana, sans-serif' },
     { name: 'Roboto', value: 'Roboto, sans-serif' },
+];
+
+export const wrapOptions: { value: Wrap; name: string }[] = [
+    { value: 'auto', name: 'Automatisch' },
+    { value: 'left', name: 'Nur links' },
+    { value: 'right', name: 'Nur rechts' },
+    { value: 'none', name: 'Kein Text' },
 ];

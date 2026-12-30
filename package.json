@@ -34,7 +34,6 @@
         "@tailwindcss/typography": "^0.5.20",
         "@tailwindcss/vite": "^4.3.5",
         "@tiptap/core": "^3.35.3",
-        "@tiptap/extension-bubble-menu": "^3.35.3",
         "@tiptap/extension-document": "^3.35.3",
         "@tiptap/extension-table": "^3.35.3",
         "@tiptap/extension-text-align": "^3.35.3",

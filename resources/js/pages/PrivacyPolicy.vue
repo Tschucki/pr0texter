@@ -9,7 +9,7 @@ defineProps({
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Home',
+        title: 'Editor',
         href: route('dashboard'),
     },
     {
@@ -25,16 +25,6 @@ const breadcrumbs: BreadcrumbItem[] = [
         <meta content="Datenschutzerklärung für pr0texter" name="description" />
     </Head>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="markdown prose mx-auto max-w-5xl grow py-6" v-html="content"></div>
+        <div class="legal-text" v-html="content"></div>
     </AppLayout>
 </template>
-
-<style scoped>
-.markdown.prose * {
-    color: white !important;
-}
-
-.markdown.prose :where(ul > li):not(:where([class~='not-prose'], [class~='not-prose'] *))::marker {
-    color: white !important;
-}
-</style>

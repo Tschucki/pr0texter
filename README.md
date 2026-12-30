@@ -12,7 +12,9 @@ A modern editor for creating high-quality posts for pr0gramm.
 - Images can be placed, moved and resized freely on the canvas, the text flows around them
 - Real-time preview of your posts
 - Automatic saving of your work in the browser
-- Instant download of your finished posts as images
+- Share, download or copy your finished posts as images
+- Made for phones: a reflowed text mode for writing and a layout mode for arranging images by touch
+- Installable as an app (PWA) that works offline
 - pr0gramm color palette for stylish designs
 - Formatting Options
 - Text formatting (Bold, Italic, Underlined)
@@ -38,10 +40,22 @@ A modern editor for creating high-quality posts for pr0gramm.
 1. Write your post in the editor
 2. Insert images via toolbar, clipboard or drag and drop, then drag them to where you want them
 3. The preview updates automatically
-4. Download the finished image
+4. Share, download or copy the finished image
 
-All uploaded images are automatically deleted from the server after 48 hours (`CANVAS_IMAGE_TTL_HOURS`). The Laravel
-scheduler has to run for this.
+Drafts and images stay on your device, and the finished image is created there as well. Only if you choose "Server" as
+the renderer are text and images sent to the server. Uploaded images are deleted there after 48 hours
+(`CANVAS_IMAGE_TTL_HOURS`). The Laravel scheduler has to run for this.
+
+## App (PWA)
+
+- Install it from the menu, the address bar or, on iOS, via Share → Add to Home Screen. Requires HTTPS (or `localhost`).
+- Everything except server rendering works offline. The service worker (`resources/pwa/service-worker.js`) is served by
+  Laravel at `/service-worker`, which fills in the file list from the Vite manifest.
+- A new build is picked up in the background and offered as an update. Nothing reloads while someone is writing.
+- Android and Chromium: receives images and text from the system share menu and opens image files ("Open with").
+- While `npm run dev` is running, `/service-worker` returns a script that removes the worker and its caches.
+
+The icons and screenshots of the manifest (`public/site.webmanifest`) are in `public/`.
 
 ## Development
 

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CANVAS_WIDTH, CONTENT_WIDTH, moveImage, PADDING_X, placeImage, resizeImage, wrapBands } from '../../resources/js/canvas/layout.ts';
+import {
+    alignImage,
+    CANVAS_WIDTH,
+    CONTENT_WIDTH,
+    fillWidth,
+    moveImage,
+    PADDING_X,
+    placeImage,
+    resizeImage,
+    wrapBands,
+} from '../../resources/js/canvas/layout.ts';
 
 const image = (overrides = {}) => ({ id: 'a', src: '', alt: '', x: 400, y: 116, width: 200, height: 100, wrap: 'auto', ...overrides });
 const column = ({ left, right }) => CONTENT_WIDTH - left - right;
@@ -49,8 +59,15 @@ test('die Streifen reichen immer bis unter das tiefste Bild', () => {
         const bands = wrapBands(images);
         const bottom = Math.max(...images.map(({ y, height }) => y + height + 8 - 16));
 
-        assert.equal(bands.reduce((sum, { height }) => sum + height, 0), Math.max(0, bottom), JSON.stringify(images));
-        assert.ok(bands.every((band) => band.height > 0 && band.left >= 0 && band.right >= 0 && column(band) >= 0), JSON.stringify(images));
+        assert.equal(
+            bands.reduce((sum, { height }) => sum + height, 0),
+            Math.max(0, bottom),
+            JSON.stringify(images),
+        );
+        assert.ok(
+            bands.every((band) => band.height > 0 && band.left >= 0 && band.right >= 0 && column(band) >= 0),
+            JSON.stringify(images),
+        );
     }
 });
 
@@ -93,3 +110,16 @@ test('Skalieren endet an Leinwandrand und Mindestgröße', () => {
 function pick({ x, y }) {
     return [x, y];
 }
+
+test('Ausrichten hält den Rand ein, auch bei zu breiten Bildern', () => {
+    assert.equal(alignImage(image(), 'left').x, PADDING_X);
+    assert.equal(alignImage(image(), 'center').x, (CANVAS_WIDTH - 200) / 2);
+    assert.equal(alignImage(image(), 'right').x, CANVAS_WIDTH - PADDING_X - 200);
+    assert.equal(alignImage(image({ width: CANVAS_WIDTH }), 'left').x, 0);
+});
+
+test('volle Breite behält das Seitenverhältnis', () => {
+    const { x, width, height } = fillWidth(image());
+
+    assert.deepEqual([x, width, height], [PADDING_X, CONTENT_WIDTH, CONTENT_WIDTH / 2]);
+});

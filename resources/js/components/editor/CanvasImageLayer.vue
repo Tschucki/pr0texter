@@ -1,36 +1,24 @@
 <script setup lang="ts">
-import { canvasImages, previewWrap } from '@/canvas/extension';
-import {
-    CANVAS_WIDTH,
-    type CanvasImage,
-    CONTENT_WIDTH,
-    type Corner,
-    type Guides,
-    moveImage,
-    PADDING_X,
-    resizeImage,
-    type Wrap,
-} from '@/canvas/layout';
+import { previewWrap } from '@/canvas/extension';
+import { imageUrl, isLocal, loadUrl } from '@/canvas/files';
+import { alignImage, CANVAS_WIDTH, type CanvasImage, type Corner, fillWidth, type Guides, moveImage, resizeImage, type Wrap } from '@/canvas/layout';
 import { AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, StretchHorizontal, Trash2 } from '@lucide/vue';
 import type { Editor } from '@tiptap/vue-3';
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, useTemplateRef } from 'vue';
+import { wrapOptions } from './options';
+import { useCanvasImages } from './useCanvasImages';
 
-const props = defineProps<{ editor: Editor; zoom: number }>();
+/** `compact`: schmaler Bildschirm, die Werkzeuge für das gewählte Bild liegen dann in der unteren Leiste. */
+const props = defineProps<{ editor: Editor; zoom: number; compact: boolean }>();
+const selectedId = defineModel<string | null>('selected', { required: true });
 
 const SNAP_DISTANCE = 8;
 const TOOLBAR_WIDTH = 372;
 const TOOLBAR_HEIGHT = 48;
 const corners: Corner[] = ['nw', 'ne', 'sw', 'se'];
-const wrapOptions: { value: Wrap; label: string }[] = [
-    { value: 'auto', label: 'Text: automatisch' },
-    { value: 'left', label: 'Text nur links' },
-    { value: 'right', label: 'Text nur rechts' },
-    { value: 'none', label: 'Text nicht daneben' },
-];
 
 const layer = useTemplateRef<HTMLElement>('layer');
-const images = shallowRef(canvasImages(props.editor));
-const selectedId = ref<string | null>(null);
+const { images, update, remove } = useCanvasImages(props.editor);
 const draft = shallowRef<CanvasImage | null>(null);
 const guides = shallowRef<Guides>({ x: null, y: null });
 const broken = reactive(new Set<string>());
@@ -49,45 +37,43 @@ const toolbar = computed(() => {
     };
 });
 
-const syncImages = () => {
-    images.value = canvasImages(props.editor);
-};
 const deselect = (event: PointerEvent) => {
-    if (!layer.value?.contains(event.target as Node)) selectedId.value = null;
+    const target = event.target as Element;
+    if (!layer.value?.contains(target) && !target.closest?.('.mobile-bar')) selectedId.value = null;
 };
 
 let cancelDrag: (() => void) | null = null;
 
 onMounted(() => {
-    props.editor.on('transaction', syncImages);
     document.addEventListener('pointerdown', deselect);
 });
 onBeforeUnmount(() => {
     cancelDrag?.();
-    props.editor.off('transaction', syncImages);
     document.removeEventListener('pointerdown', deselect);
 });
 
 const others = (id: string) => images.value.filter((image) => image.id !== id);
 
-function update(image: CanvasImage) {
-    props.editor.commands.setCanvasImages(images.value.map((current) => (current.id === image.id ? image : current)));
-}
-
-function remove(id: string) {
+function removeAndWrite(id: string) {
     selectedId.value = null;
-    props.editor.chain().setCanvasImages(others(id)).focus().run();
+    remove(id);
+    props.editor.commands.focus();
 }
 
 async function select(id: string) {
     selectedId.value = id;
     await nextTick();
-    layer.value?.querySelector<HTMLElement>(`[data-image-id="${id}"]`)?.focus({ preventScroll: true });
+    const element = layer.value?.querySelector<HTMLElement>(`[data-image-id="${id}"]`);
+    element?.focus({ preventScroll: true });
+
+    return element;
 }
 
 /** Verschieben (ohne Ecke) oder Skalieren (mit Ecke). Erst beim Loslassen entsteht ein Undo-Schritt. */
 function startDrag(event: PointerEvent, image: CanvasImage, corner?: Corner) {
     if (event.button !== 0 || !layer.value) return;
+    // Am Touchscreen wählt der erste Tipp nur aus. So lässt sich die Seite auch über einem großen Bild scrollen.
+    if (event.pointerType === 'touch' && image.id !== selectedId.value) return;
     event.stopPropagation();
     cancelDrag?.();
     select(image.id);
@@ -163,7 +149,7 @@ function onKeydown(event: KeyboardEvent, image: CanvasImage) {
         const [x, y] = keyMoves[event.key].map((direction) => direction * (event.shiftKey ? 10 : 1));
         update(moveImage(image, image.x + x, image.y + y, []).image);
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
-        remove(image.id);
+        removeAndWrite(image.id);
     } else if (event.key === 'Escape') {
         if (cancelDrag) cancelDrag();
         else {
@@ -180,24 +166,19 @@ function onKeydown(event: KeyboardEvent, image: CanvasImage) {
     event.preventDefault();
 }
 
-function align(image: CanvasImage, position: 'left' | 'center' | 'right') {
-    const x = { left: PADDING_X, center: Math.round((CANVAS_WIDTH - image.width) / 2), right: CANVAS_WIDTH - PADDING_X - image.width }[position];
-    update({ ...image, x: Math.max(0, x) });
-}
-
-function fillWidth(image: CanvasImage) {
-    update({ ...image, x: PADDING_X, width: CONTENT_WIDTH, height: Math.round((image.height / image.width) * CONTENT_WIDTH) });
-}
-
 defineExpose({
     select,
-    /** Geladene Bilder samt DOM-Element, damit die Bildgenerierung nichts erneut laden muss. */
-    loadedImages: () =>
-        images.value.flatMap((data) => {
+    /** Bilder samt DOM-Element, damit die Bildgenerierung nichts erneut laden muss. */
+    loadedImages: async () => {
+        await Promise.all(images.value.map(({ src }) => isLocal(src) && loadUrl(src)));
+        await nextTick();
+
+        return images.value.flatMap((data) => {
             const element = layer.value?.querySelector<HTMLImageElement>(`[data-image-id="${data.id}"] img`);
 
             return element && !broken.has(data.src) ? [{ data, element }] : [];
-        }),
+        });
+    },
 });
 </script>
 
@@ -211,13 +192,16 @@ defineExpose({
             :style="{ left: `${image.x}px`, top: `${image.y}px`, width: `${image.width}px`, height: `${image.height}px` }"
             tabindex="0"
             role="group"
+            @click="selectedId = image.id"
             :aria-label="`Bild ${image.alt}. Mit Pfeiltasten verschieben, mit Entf löschen.`"
             @focus="selectedId = image.id"
             @pointerdown="startDrag($event, image)"
             @keydown="onKeydown($event, image)"
         >
-            <div v-if="broken.has(image.src)" class="canvas-layer-missing">Bild nicht mehr auf dem Server. Bitte löschen und neu hochladen.</div>
-            <img v-else :src="image.src" :alt="image.alt" draggable="false" @error="broken.add(image.src)" />
+            <div v-if="imageUrl(image.src) === null || broken.has(image.src)" class="canvas-layer-missing">
+                Bild nicht mehr vorhanden. Bitte neu einfügen.
+            </div>
+            <img v-else-if="imageUrl(image.src)" :src="imageUrl(image.src)!" :alt="image.alt" draggable="false" @error="broken.add(image.src)" />
             <template v-if="image.id === selectedId">
                 <span
                     v-for="corner in corners"
@@ -232,18 +216,18 @@ defineExpose({
         <div v-if="guides.x !== null" class="canvas-layer-guide inset-y-0 w-px" :style="{ left: `${guides.x}px` }" />
         <div v-if="guides.y !== null" class="canvas-layer-guide inset-x-0 h-px" :style="{ top: `${guides.y}px` }" />
 
-        <div v-if="selected && toolbar && !draft" class="absolute" :style="toolbar">
+        <div v-if="selected && toolbar && !draft && !compact" class="absolute" :style="toolbar">
             <div class="canvas-layer-toolbar" role="toolbar" aria-label="Bild bearbeiten">
-                <button type="button" title="Links ausrichten" aria-label="Links ausrichten" @click="align(selected, 'left')">
+                <button type="button" title="Links ausrichten" aria-label="Links ausrichten" @click="update(alignImage(selected, 'left'))">
                     <AlignHorizontalJustifyStart class="size-4" />
                 </button>
-                <button type="button" title="Zentrieren" aria-label="Zentrieren" @click="align(selected, 'center')">
+                <button type="button" title="Zentrieren" aria-label="Zentrieren" @click="update(alignImage(selected, 'center'))">
                     <AlignHorizontalJustifyCenter class="size-4" />
                 </button>
-                <button type="button" title="Rechts ausrichten" aria-label="Rechts ausrichten" @click="align(selected, 'right')">
+                <button type="button" title="Rechts ausrichten" aria-label="Rechts ausrichten" @click="update(alignImage(selected, 'right'))">
                     <AlignHorizontalJustifyEnd class="size-4" />
                 </button>
-                <button type="button" title="Volle Breite" aria-label="Volle Breite" @click="fillWidth(selected)">
+                <button type="button" title="Volle Breite" aria-label="Volle Breite" @click="update(fillWidth(selected))">
                     <StretchHorizontal class="size-4" />
                 </button>
                 <select
@@ -251,9 +235,9 @@ defineExpose({
                     aria-label="Textumfluss"
                     @change="update({ ...selected, wrap: ($event.target as HTMLSelectElement).value as Wrap })"
                 >
-                    <option v-for="option in wrapOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                    <option v-for="option in wrapOptions" :key="option.value" :value="option.value">Text: {{ option.name }}</option>
                 </select>
-                <button type="button" title="Bild löschen" aria-label="Bild löschen" class="text-destructive" @click="remove(selected.id)">
+                <button type="button" title="Bild löschen" aria-label="Bild löschen" class="text-destructive" @click="removeAndWrite(selected.id)">
                     <Trash2 class="size-4" />
                 </button>
             </div>

@@ -134,6 +134,6 @@ export async function renderLocally({ element, images }: Snapshot, requestedScal
     }
 
     return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Bild konnte nicht erzeugt werden'))), 'image/png');
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Der Browser hat kein Bild geliefert'))), 'image/png');
     });
 }
