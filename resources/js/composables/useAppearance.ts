@@ -78,6 +78,10 @@ export function useAppearance() {
     function updateAppearance(value: Appearance) {
         appearance.value = value;
 
+        if (typeof window === 'undefined') {
+            return;
+        }
+
         // Store in localStorage for client-side persistence...
         localStorage.setItem('appearance', value);
 

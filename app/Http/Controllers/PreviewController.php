@@ -4,72 +4,51 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PreviewRequest;
 use App\Models\Template;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use App\Support\CanvasAssets;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Spatie\Browsershot\Browsershot;
-use Spatie\Image\Image;
+use Throwable;
 
 class PreviewController extends Controller
 {
-    public function __invoke(Template $template, PreviewRequest $request)
+    public function __invoke(Template $template, PreviewRequest $request): Response|JsonResponse
     {
-        ignore_user_abort(false);
+        // Ein Meta-Refresh ist die einzige Weiterleitung, die weder CSP noch abgeschaltetes JavaScript verhindert.
+        $content = str_ireplace('<meta', '&lt;meta', $request->validated('tipTapContent'));
 
-        $imagePath = Storage::disk('local')->path(Str::uuid()->toString() . '.png');
+        $images = collect($request->validated('images', []))
+            ->map(fn (array $image) => [...$image, 'src' => CanvasAssets::image($image['src'])])
+            ->whereNotNull('src');
 
-        if (connection_aborted()) {
-            return response()->json(['message' => 'Request aborted'], 499);
-        }
+        $html = view("templates.$template->view", [
+            'content' => $content,
+            'images' => $images,
+            'styles' => CanvasAssets::styles($content),
+        ])->render();
 
         try {
-            Browsershot::html(view('templates/' . $template->view, [
-                'content' => $request->tipTapContent,
-            ])->render())
-                ->noSandbox()
-                ->deviceScaleFactor(3) // 3 is max
-                ->fullPage()
-                ->disableCaptureURLs()
-                ->preventUnsuccessfulResponse()
-                ->delay(2000)
-                ->hideBrowserHeaderAndFooter()
-                ->setOption('args', [
-                    '--disable-web-security',
-                    '--waitForFonts',
-                    '--disable-dev-shm-usage'
-                ])
-                ->waitUntilNetworkIdle()
-                ->disableJavascript()
-                ->windowSize(1052, 0)
+            $png = Browsershot::html($html)
                 ->setNodeBinary(config('binaries.node'))
                 ->setNpmBinary(config('binaries.npm'))
-                ->save($imagePath);
+                ->noSandbox()
+                ->addChromiumArguments(['disable-dev-shm-usage'])
+                ->disableJavascript()
+                ->disableCaptureURLs()
+                ->windowSize(1052, 100)
+                ->deviceScaleFactor($request->boolean('resize') ? 1 : 3)
+                ->setOption('optimizeForSpeed', true)
+                ->fullPage()
+                ->screenshot();
+        } catch (Throwable $exception) {
+            report($exception);
 
-            if (connection_aborted()) {
-                if (file_exists($imagePath)) {
-                    unlink($imagePath);
-                }
-                return response()->json(['message' => 'Request aborted'], 499);
-            }
-
-            if ($request->get('resize')) {
-                $image = Image::load($imagePath);
-                $image->width(1052)->save();
-            }
-
-            return response()
-                ->download($imagePath,
-                    headers: [
-                        'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-                        'Pragma' => 'no-cache',
-                        'Expires' => 0,
-                    ]
-                )
-                ->deleteFileAfterSend();
-        } catch (\Exception $e) {
-            if (file_exists($imagePath)) {
-                unlink($imagePath);
-            }
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['message' => 'Das Bild konnte auf dem Server nicht erzeugt werden.'], 500);
         }
+
+        return response($png, headers: [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 }

@@ -1,5 +1,4 @@
-import type { PageProps } from '@inertiajs/core';
-import type { LucideIcon } from 'lucide-vue-next';
+import type { LucideIcon } from '@lucide/vue';
 import type { Config } from 'ziggy-js';
 
 export interface Auth {
@@ -18,12 +17,12 @@ export interface NavItem {
     isActive?: boolean;
 }
 
-export interface SharedData extends PageProps {
+export type SharedData = {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
     ziggy: Config & { location: string };
-}
+};
 
 export interface User {
     id: number;

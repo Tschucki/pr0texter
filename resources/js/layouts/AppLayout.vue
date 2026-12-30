@@ -12,8 +12,7 @@ withDefaults(defineProps<Props>(), {
 });
 const { updateAppearance } = useAppearance();
 
-updateAppearance('dark')
-
+updateAppearance('dark');
 </script>
 
 <template>

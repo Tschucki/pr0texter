@@ -16,15 +16,13 @@ const className = computed(() => props.class);
 <template>
     <SidebarInset v-if="props.variant === 'sidebar'" :class="className">
         <slot />
-        <div class="group fixed bottom-5 right-5 z-20">
+        <div class="group fixed right-5 bottom-5 z-20">
             <h4
-                class="mb-2 cursor-default text-center text-4xl font-extrabold tracking-wide text-gray-200 transition-colors duration-200 group-hover:text-primary">
+                class="group-hover:text-primary mb-2 cursor-default text-center text-4xl font-extrabold tracking-wide text-gray-200 transition-colors duration-200"
+            >
                 BETA
             </h4>
-            <a
-                target="_blank"
-                href="https://pr0gramm.com/inbox/messages/PimmelmannJones"
-                title="Feedback senden">
+            <a target="_blank" href="https://pr0gramm.com/inbox/messages/PimmelmannJones" title="Feedback senden">
                 <Button icon="heroicon-o-bug-ant">Feedback senden</Button>
             </a>
         </div>
@@ -35,28 +33,19 @@ const className = computed(() => props.class);
                         <div class="-my-1 flex flex-wrap justify-center gap-2 lg:gap-6">
                             <a
                                 target="_blank"
-                                class="inline-block rounded-lg px-2 py-1 text-sm hover:text-primary"
+                                class="hover:text-primary inline-block rounded-lg px-2 py-1 text-sm"
                                 href="https://github.com/Tschucki/pr0texter"
-                            >GitHub
+                                >GitHub
                             </a>
-                            <Link
-                                class="inline-block rounded-lg px-2 py-1 text-sm hover:text-primary"
-                                :href="route('legal-notice')"
-                            >Impressum
-                            </Link>
-                            <Link
-                                class="inline-block rounded-lg px-2 py-1 text-sm hover:text-primary"
-                                :href="route('privacy-policy')"
-                            >Datenschutz
+                            <Link class="hover:text-primary inline-block rounded-lg px-2 py-1 text-sm" :href="route('legal-notice')">Impressum </Link>
+                            <Link class="hover:text-primary inline-block rounded-lg px-2 py-1 text-sm" :href="route('privacy-policy')"
+                                >Datenschutz
                             </Link>
                         </div>
                     </nav>
                 </div>
-                <div
-                    class="flex flex-col items-center border-t border-muted py-10 sm:flex-row-reverse sm:justify-between">
-                    <a :href="route('dashboard')" target="_blank" class="text-sm sm:mt-0"
-                    >{{ new Date().getFullYear() }} - pr0texter</a
-                    >
+                <div class="border-muted flex flex-col items-center border-t py-10 sm:flex-row-reverse sm:justify-between">
+                    <a :href="route('dashboard')" target="_blank" class="text-sm sm:mt-0">{{ new Date().getFullYear() }} - pr0texter</a>
                 </div>
             </div>
         </footer>

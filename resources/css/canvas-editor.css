@@ -1,0 +1,95 @@
+/* Bedienoberfläche der Leinwand: nur im Editor sichtbar, nie im fertigen Bild. */
+.canvas-layer {
+    @apply pointer-events-none absolute inset-0 z-[1];
+}
+
+.canvas-layer-image {
+    @apply pointer-events-auto absolute cursor-move touch-none outline-none select-none;
+}
+
+.canvas-layer-image img {
+    @apply size-full max-w-none rounded-2xl;
+}
+
+.canvas-layer-image:hover,
+.canvas-layer-image.is-selected {
+    outline: calc(2px / var(--canvas-zoom)) solid #0ea5e9;
+}
+
+.canvas-layer-missing {
+    @apply border-destructive flex size-full items-center justify-center overflow-hidden rounded-2xl border border-dashed p-2 text-center text-sm;
+}
+
+.canvas-layer-handle {
+    @apply absolute touch-none rounded-full border-white bg-sky-500;
+    --size: calc(16px / var(--canvas-zoom));
+    width: var(--size);
+    height: var(--size);
+    border-width: calc(2px / var(--canvas-zoom));
+}
+
+.canvas-layer-handle.nw,
+.canvas-layer-handle.ne {
+    top: calc(var(--size) / -2);
+}
+
+.canvas-layer-handle.sw,
+.canvas-layer-handle.se {
+    bottom: calc(var(--size) / -2);
+}
+
+.canvas-layer-handle.nw,
+.canvas-layer-handle.sw {
+    left: calc(var(--size) / -2);
+}
+
+.canvas-layer-handle.ne,
+.canvas-layer-handle.se {
+    right: calc(var(--size) / -2);
+}
+
+.canvas-layer-handle.nw,
+.canvas-layer-handle.se {
+    cursor: nwse-resize;
+}
+
+.canvas-layer-handle.ne,
+.canvas-layer-handle.sw {
+    cursor: nesw-resize;
+}
+
+.canvas-layer-guide {
+    @apply absolute bg-pink-500;
+}
+
+/* Bleibt auf kleinen Bildschirmen lesbar, obwohl die Leinwand herunterskaliert ist. */
+.canvas-layer-toolbar {
+    @apply bg-background pointer-events-auto flex items-center gap-1 rounded-lg border p-1 text-sm shadow-lg;
+    zoom: calc(1 / var(--canvas-zoom));
+}
+
+.canvas-layer-toolbar button {
+    @apply hover:bg-accent inline-flex size-8 shrink-0 items-center justify-center rounded-md;
+}
+
+.canvas-layer-toolbar select {
+    @apply bg-background h-8 min-w-0 flex-1 rounded-md border px-2;
+}
+
+.ProseMirror.post-canvas {
+    min-height: 240px;
+    outline: none;
+}
+
+.ProseMirror .selectedCell::after {
+    content: '';
+    @apply bg-accent/60 pointer-events-none absolute inset-0 z-[2];
+}
+
+.ProseMirror .column-resize-handle {
+    @apply bg-accent pointer-events-none absolute top-0 -right-0.5 -bottom-0.5 w-1;
+}
+
+.ProseMirror.resize-cursor {
+    cursor: col-resize;
+}

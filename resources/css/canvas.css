@@ -1,0 +1,264 @@
+/*
+ * Darstellung des Posts. Einzige Quelle für Editor, lokale Bildgenerierung (SVG) und Server-Rendering.
+ * Muss ohne Tailwind funktionieren: kein @apply, keine Theme-Variablen.
+ */
+.post-canvas {
+    position: relative;
+    display: flow-root;
+    box-sizing: border-box;
+    width: 1052px;
+    padding: 16px 8px;
+    background: #161618;
+    color: #f2f5f4;
+    font:
+        400 24px/1.25 'Inter',
+        ui-sans-serif,
+        system-ui,
+        sans-serif,
+        'Apple Color Emoji',
+        'Segoe UI Emoji',
+        'Segoe UI Symbol',
+        'Noto Color Emoji';
+    font-feature-settings: normal;
+    font-variant-ligatures: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-align: start;
+    white-space: break-spaces;
+    overflow-wrap: break-word;
+    tab-size: 4;
+}
+
+.post-canvas *,
+.post-canvas *::before,
+.post-canvas *::after {
+    box-sizing: border-box;
+}
+
+/* Unsichtbare Floats, die den Platz der Bilder freihalten (siehe canvas/layout.ts). */
+.post-canvas > .canvas-floats {
+    display: contents;
+}
+
+.post-canvas .canvas-float-left,
+.post-canvas .canvas-float-right {
+    display: block;
+    pointer-events: none;
+}
+
+.post-canvas .canvas-float-left {
+    float: left;
+    clear: left;
+}
+
+.post-canvas .canvas-float-right {
+    float: right;
+    clear: right;
+}
+
+/* Bilder im Server-Rendering. Der Editor und die lokale Ausgabe zeichnen sie selbst. */
+.canvas-image {
+    position: absolute;
+    display: block;
+    max-width: none;
+    margin: 0;
+    border-radius: 16px;
+}
+
+.post-canvas p {
+    margin: 32px 0;
+}
+
+.post-canvas p:empty::before {
+    content: '\200b';
+}
+
+.post-canvas h1,
+.post-canvas h2,
+.post-canvas h3 {
+    color: #fff;
+    font-weight: 700;
+}
+
+.post-canvas h1 {
+    margin: 0 0 56px;
+    font-size: 64px;
+    line-height: 1;
+}
+
+.post-canvas h2 {
+    margin: 72px 0 40px;
+    font-size: 48px;
+    line-height: 52px;
+}
+
+.post-canvas h3 {
+    margin: 56px 0 24px;
+    font-size: 36px;
+    line-height: 44px;
+}
+
+.post-canvas strong {
+    font-weight: 600;
+}
+
+.post-canvas em {
+    font-style: italic;
+}
+
+.post-canvas code,
+.post-canvas pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+.post-canvas code {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 10%);
+    color: #fff;
+    font-size: 0.8333333em;
+    font-weight: 600;
+}
+
+.post-canvas :not(pre) > code::before,
+.post-canvas :not(pre) > code::after {
+    content: '`';
+}
+
+/* Eigene Formatierungskontexte: Der ganze Block weicht aus, statt mit Rahmen oder Aufzählungszeichen unter dem Bild zu liegen. */
+.post-canvas ul,
+.post-canvas ol,
+.post-canvas blockquote,
+.post-canvas pre,
+.post-canvas .tableWrapper {
+    display: flow-root;
+}
+
+.post-canvas ul,
+.post-canvas ol {
+    margin: 32px 0;
+    padding: 0 0 0 38px;
+}
+
+.post-canvas ul {
+    list-style: disc;
+}
+
+.post-canvas ol {
+    list-style: decimal;
+}
+
+.post-canvas li {
+    margin: 12px 0;
+    padding-left: 10px;
+}
+
+.post-canvas li::marker {
+    color: #f2f5f4;
+}
+
+.post-canvas blockquote {
+    margin: 42.6667px 0;
+    padding: 0 0 0 26.6667px;
+    border-left: 4px solid #262626;
+    color: #f3f4f6;
+    font-style: italic;
+    font-weight: 500;
+    quotes: '\201C' '\201D' '\2018' '\2019';
+}
+
+.post-canvas blockquote > p:first-of-type::before {
+    content: open-quote;
+}
+
+.post-canvas blockquote > p:last-of-type::after {
+    content: close-quote;
+}
+
+.post-canvas pre {
+    margin: 40px 0;
+    padding: 24px 32px;
+    border-radius: 8px;
+    background: rgb(0 0 0 / 50%);
+    color: #d1d5db;
+    font-size: 20px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.post-canvas pre code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-weight: 400;
+}
+
+.post-canvas hr {
+    display: flow-root;
+    height: 0;
+    margin: 72px 0;
+    border: 0;
+    border-top: 1px solid #262626;
+}
+
+.post-canvas .tableWrapper {
+    margin: 24px 0;
+    overflow-x: auto;
+}
+
+.post-canvas table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+    table-layout: fixed;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1.4;
+}
+
+.post-canvas th,
+.post-canvas td {
+    position: relative;
+    min-width: 1em;
+    padding: 16px 12px;
+    border: 1px solid #292929;
+    text-align: left;
+    vertical-align: top;
+}
+
+.post-canvas th {
+    background: #121212;
+    font-weight: 700;
+}
+
+.post-canvas table.no-borders th,
+.post-canvas table.no-borders td {
+    border-color: transparent;
+}
+
+.post-canvas th p,
+.post-canvas td p {
+    margin: 0;
+    font-size: 0.8333333em;
+    line-height: 1.25;
+}
+
+/* Randabstände, die sonst aus den Formatierungskontexten herausfallen würden. */
+.post-canvas > :first-child,
+.post-canvas > .canvas-floats + *,
+.post-canvas li:first-child,
+.post-canvas li:first-child > :first-child,
+.post-canvas blockquote > :first-child,
+.post-canvas :is(h2, h3, hr) + :not(ul, ol, blockquote, pre, .tableWrapper, h1, h2, h3, hr) {
+    margin-top: 0;
+}
+
+.post-canvas > :last-child,
+.post-canvas li:last-child,
+.post-canvas li:last-child > :last-child,
+.post-canvas blockquote > :last-child {
+    margin-bottom: 0;
+}

@@ -15,7 +15,13 @@ class PreviewRequest extends FormRequest
     {
         return [
             'tipTapContent' => 'required|string',
-            'resize' => 'boolean|nullable'
+            'resize' => 'boolean|nullable',
+            'images' => 'array|max:100',
+            'images.*.src' => 'required|string',
+            'images.*.x' => 'required|numeric|between:0,1052',
+            'images.*.y' => 'required|numeric|between:0,100000',
+            'images.*.width' => 'required|numeric|between:1,1052',
+            'images.*.height' => 'required|numeric|between:1,100000',
         ];
     }
 }

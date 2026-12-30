@@ -11,9 +11,12 @@ class RedirectToOnlyTemplate
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (Template::count() === 1 && $request->routeIs('dashboard')) {
-            $template = Template::first();
-            return redirect()->route('post.create', ['template' => $template->slug]);
+        if ($request->routeIs('dashboard')) {
+            $slugs = Template::query()->limit(2)->pluck('slug');
+
+            if ($slugs->count() === 1) {
+                return redirect()->route('post.create', ['template' => $slugs->first()]);
+            }
         }
 
         return $next($request);

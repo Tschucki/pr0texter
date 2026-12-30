@@ -1,23 +1,76 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './fonts.css';
+@import './canvas.css';
+@import './canvas-editor.css';
 
-body,
-html {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --tw-prose-invert-bullets: '#f2f5f4',
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: Inter, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: hsl(var(--background));
+    --color-foreground: hsl(var(--foreground));
+
+    --color-card: hsl(var(--card));
+    --color-card-foreground: hsl(var(--card-foreground));
+
+    --color-popover: hsl(var(--popover));
+    --color-popover-foreground: hsl(var(--popover-foreground));
+
+    --color-primary: hsl(var(--primary));
+    --color-primary-foreground: hsl(var(--primary-foreground));
+
+    --color-secondary: hsl(var(--secondary));
+    --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+    --color-muted: hsl(var(--muted));
+    --color-muted-foreground: hsl(var(--muted-foreground));
+
+    --color-accent: hsl(var(--accent));
+    --color-accent-foreground: hsl(var(--accent-foreground));
+
+    --color-destructive: hsl(var(--destructive));
+    --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+    --color-border: hsl(var(--border));
+    --color-input: hsl(var(--input));
+    --color-ring: hsl(var(--ring));
+
+    --color-chart-1: hsl(var(--chart-1));
+    --color-chart-2: hsl(var(--chart-2));
+    --color-chart-3: hsl(var(--chart-3));
+    --color-chart-4: hsl(var(--chart-4));
+    --color-chart-5: hsl(var(--chart-5));
+
+    --color-sidebar: hsl(var(--sidebar-background));
+    --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+    --color-sidebar-primary: hsl(var(--sidebar-primary));
+    --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+    --color-sidebar-accent: hsl(var(--sidebar-accent));
+    --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+    --color-sidebar-border: hsl(var(--sidebar-border));
+    --color-sidebar-ring: hsl(var(--sidebar-ring));
 }
 
-.prose {
-    --tw-prose-invert-bullets: hsl(var(--border)) !important;
-    --tw-prose-invert-counters: hsl(var(--border)) !important;
-    --tw-prose-invert-quote-borders: hsl(var(--border)) !important;
-    --tw-prose-quote-borders: hsl(var(--border)) !important;
-    --tw-prose-invert-hr: hsl(var(--border)) !important;
-    --tw-prose-hr: hsl(var(--border)) !important;
-    --tw-prose-invert-captions: hsl(var(--border)) !important;
-    --tw-prose-invert-th-borders: hsl(var(--border)) !important;
-    --tw-prose-invert-td-borders: hsl(var(--border)) !important;
+@layer utilities {
+    .prose {
+        --tw-prose-invert-bullets: hsl(var(--border)) !important;
+        --tw-prose-invert-counters: hsl(var(--border)) !important;
+        --tw-prose-invert-quote-borders: hsl(var(--border)) !important;
+        --tw-prose-quote-borders: hsl(var(--border)) !important;
+        --tw-prose-invert-hr: hsl(var(--border)) !important;
+        --tw-prose-hr: hsl(var(--border)) !important;
+        --tw-prose-invert-captions: hsl(var(--border)) !important;
+        --tw-prose-invert-th-borders: hsl(var(--border)) !important;
+        --tw-prose-invert-td-borders: hsl(var(--border)) !important;
+    }
 }
 
 @layer base {
@@ -94,173 +147,20 @@ html {
 }
 
 @layer base {
-    * {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
         @apply border-border;
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
     }
 
     body {
         @apply bg-background text-foreground;
     }
-}
-
-.ProseMirror {
-    will-change: transform;
-}
-
-.ProseMirror .resize-handle {
-    position: absolute;
-    background-color: #0ea5e9;
-    border: 1px solid white;
-    border-radius: 2px;
-    width: 6px;
-    height: 6px;
-}
-
-.ProseMirror .resize-handle.tl,
-.ProseMirror .resize-handle.br {
-    cursor: nwse-resize;
-}
-
-.ProseMirror .resize-handle.tr,
-.ProseMirror .resize-handle.bl {
-    cursor: nesw-resize;
-}
-
-.ProseMirror .resize-handle.tl {
-    top: -6px;
-    left: -6px;
-}
-
-.ProseMirror .resize-handle.tr {
-    top: -6px;
-    right: -6px;
-}
-
-.ProseMirror .resize-handle.bl {
-    bottom: -6px;
-    left: -6px;
-}
-
-.ProseMirror .resize-handle.br {
-    bottom: -6px;
-    right: -6px;
-}
-
-.ProseMirror img {
-    position: relative;
-    max-width: 100%;
-    height: auto;
-    transition: all 0.1s ease;
-    margin: 0;
-    transform: translateZ(0);
-}
-
-.ProseMirror img.ProseMirror-selectednode {
-    outline: 2px solid #0ea5e9;
-}
-
-.ProseMirror .image-container {
-    position: relative;
-    display: inline-block;
-}
-
-.ProseMirror table {
-    border-collapse: collapse;
-    margin: 0;
-    overflow: hidden;
-    table-layout: fixed;
-    width: 100%;
-}
-
-.ProseMirror table td,
-.ProseMirror table th {
-    border: 1px solid hsl(var(--sidebar-border));
-    box-sizing: border-box;
-    min-width: 1em;
-    padding: 6px 8px;
-    position: relative;
-    vertical-align: top;
-}
-
-.ProseMirror table td > *,
-.ProseMirror table th > * {
-    margin-bottom: 0;
-}
-
-.ProseMirror table th {
-    background-color: hsl(var(--sidebar-background));
-    font-weight: bold;
-    text-align: left;
-}
-
-.ProseMirror table .selectedCell:after {
-    background: hsl(var(--accent));
-    content: "";
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    pointer-events: none;
-    position: absolute;
-    z-index: 2;
-}
-
-.ProseMirror table .column-resize-handle {
-    background-color: hsl(var(--accent));
-    bottom: -2px;
-    pointer-events: none;
-    position: absolute;
-    right: -2px;
-    top: 0;
-    width: 4px;
-}
-
-.ProseMirror .tableWrapper {
-    margin: 1.5rem 0;
-    overflow-x: auto;
-}
-
-.ProseMirror.resize-cursor {
-    cursor: ew-resize;
-    cursor: col-resize;
-}
-
-.ProseMirror table.no-borders,
-.ProseMirror table.no-borders td,
-.ProseMirror table.no-borders th {
-    border: none !important;
-}
-
-.ProseMirror table.no-borders .column-resize-handle {
-    background-color: transparent !important;
-}
-
-.ProseMirror td p {
-    margin: 0 !important;
-    font-size: .8333333em !important
-}
-
-.ProseMirror th p {
-    margin: 0 !important;
-    font-size: .8333333em !important;
-}
-
-.ProseMirror th {
-    padding: 16px 12px !important;
-}
-
-.ProseMirror strong {
-    color: unset !important;
-}
-
-.ProseMirror em {
-    color: unset !important;
-}
-
-.ProseMirror code {
-    background-color: unset;
-}
-
-.ProseMirror ::marker {
-    color: hsl(var(--tw-prose-invert-bullets)) !important;
 }
