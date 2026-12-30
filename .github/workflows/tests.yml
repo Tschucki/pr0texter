@@ -49,5 +49,8 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      - name: JavaScript Tests
+        run: npm test
+
       - name: Tests
         run: ./vendor/bin/pest
