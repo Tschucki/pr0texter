@@ -18,6 +18,12 @@ return [
     'default' => env('CACHE_STORE', 'database'),
 
     /*
+     * Hier zählen die Anfragelimits. Nicht in der Datenbank: SQLite bricht gleichzeitige Zähler mit "database is locked"
+     * ab, und der Besucher bekäme einen Fehler 500.
+     */
+    'limiter' => env('CACHE_LIMITER_STORE', 'file'),
+
+    /*
     |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------

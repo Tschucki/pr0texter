@@ -76,7 +76,7 @@ it('entfernt den Service Worker während der Entwicklung', function () {
     expect($this->get('/service-worker')->assertOk()->content())->toBe($uninstall);
 
     writeManifest($this->public);
-    Vite::shouldReceive('isRunningHot')->andReturnTrue();
+    Vite::partialMock()->shouldReceive('isRunningHot')->andReturnTrue();
     expect($this->get('/service-worker')->content())->toBe($uninstall);
 });
 

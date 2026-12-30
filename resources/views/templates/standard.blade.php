@@ -10,7 +10,8 @@
     </style>
 </head>
 <body>
-<div style="position: relative">
+{{-- Die Grenze schützt den Speicher: Sonst entscheidet der Inhalt, wie groß das Bild wird. --}}
+<div style="position: relative; overflow: hidden; max-height: {{ $maxHeight ?? 32767 }}px">
     <div class="post-canvas">{!! $content !!}</div>
     @foreach ($images ?? [] as $image)
         <img class="canvas-image" src="{{ $image['src'] }}" alt="" style="left: {{ $image['x'] }}px; top: {{ $image['y'] }}px; width: {{ $image['width'] }}px; height: {{ $image['height'] }}px">

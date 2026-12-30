@@ -50,22 +50,19 @@ it('löscht nur abgelaufene Bilder', function () {
     expect(Storage::files($directory))->toBe(["$directory/neu.png"]);
 });
 
-it('bettet nur eigene Uploads und Bilddaten ein', function () {
+it('bettet nur eigene Uploads ein', function () {
     Storage::fake('local');
     Storage::put(CanvasAssets::IMAGE_DIRECTORY.'/eigenes.png', 'inhalt');
     Storage::put('geheim.txt', 'geheim');
-    $large = 'data:image/png;base64,'.str_repeat('A', 5_000_000);
 
     expect(CanvasAssets::image('https://egal.test/storage/public/images/eigenes.png?expires=1'))->toEndWith(base64_encode('inhalt'))
-        ->and(CanvasAssets::image($large))->toBe($large)
         ->and(CanvasAssets::image('/storage/public/images/../../geheim.txt'))->toBeNull()
         ->and(CanvasAssets::image('/storage/public/images/..%2F..%2Fgeheim.txt'))->toBeNull()
         ->and(CanvasAssets::image('/storage/public/images/'))->toBeNull()
         ->and(CanvasAssets::image('/storage/public/images/fehlt.png'))->toBeNull()
         ->and(CanvasAssets::image('http://169.254.169.254/latest/meta-data'))->toBeNull()
         ->and(CanvasAssets::image('file:///etc/passwd'))->toBeNull()
-        ->and(CanvasAssets::image('data:image/svg+xml;base64,AAAA'))->toBeNull()
-        ->and(CanvasAssets::image('data:image/png;base64,AAAA" onerror="x'))->toBeNull();
+        ->and(CanvasAssets::image('data:image/png;base64,AAAA'))->toBeNull();
 });
 
 it('bettet nur benutzte Schriften ein', function () {

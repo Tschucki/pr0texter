@@ -13,13 +13,6 @@
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
         <link rel="manifest" href="/site.webmanifest">
 
-        {{-- Inline script to detect system dark mode preference and apply it immediately --}}
-        <script>
-            (function() {
-                document.documentElement.classList.add('dark');
-            })();
-        </script>
-
         {{-- Gleiche Farbe wie --background in app.css, damit beim Laden nichts aufblitzt --}}
         <style>
             html {
@@ -31,7 +24,7 @@
 
         <link rel="preconnect" href="https://plausible.marcelwagner.dev">
         <script defer data-domain="pr0texter.pimmelmannjones.com" src="https://plausible.marcelwagner.dev/js/script.js"></script>
-        @routes
+        @routes(nonce: Vite::cspNonce())
         @vite(['resources/js/app.ts'])
         @inertiaHead
     </head>

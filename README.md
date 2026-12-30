@@ -70,6 +70,14 @@ composer dev
 
 Checks: `npm test`, `npm run types`, `npm run lint`, `vendor/bin/pest`.
 
+## Production
+
+- Set `APP_ENV=production` and `APP_DEBUG=false`. Session cookies are then sent over HTTPS only.
+- Run `npm run build`. Server rendering also needs `node_modules` at runtime (`npm ci --omit=dev` is enough).
+- Requests are limited per visitor: 20 server renderings per minute, 120 uploads per minute and 600 per day. Behind a CDN,
+  add its address ranges to `TRUSTED_PROXIES` (e.g. `PRIVATE_SUBNETS,203.0.113.0/24`), otherwise all visitors share one limit.
+- Turn on `CANVAS_CHROME_SANDBOX` if PHP does not run as root and the kernel allows unprivileged user namespaces.
+
 ## Roadmap
 
 - More templates for different post types

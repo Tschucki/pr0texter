@@ -36,13 +36,9 @@ class CanvasAssets
         return $fonts.file_get_contents("$directory/canvas.css");
     }
 
-    /** Liefert nur eigene Uploads und bereits eingebettete Bilder, alles andere ist null. */
+    /** Liefert nur eigene Uploads, deren Größe beim Hochladen geprüft wurde. Alles andere ist null. */
     public static function image(string $src): ?string
     {
-        if (preg_match('#^data:image/(png|jpe?g|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=]+$#', $src)) {
-            return $src;
-        }
-
         $path = rawurldecode((string) parse_url($src, PHP_URL_PATH));
 
         if (! str_contains($path, '/'.self::IMAGE_DIRECTORY.'/')) {

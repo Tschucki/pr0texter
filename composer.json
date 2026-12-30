@@ -16,6 +16,7 @@
         "laravel/tinker": "^3.0",
         "spatie/browsershot": "^5.6",
         "spatie/laravel-sluggable": "^4.0",
+        "symfony/html-sanitizer": "^7.4",
         "tightenco/ziggy": "^2.7"
     },
     "require-dev": {
