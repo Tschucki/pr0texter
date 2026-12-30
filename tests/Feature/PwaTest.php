@@ -80,6 +80,13 @@ it('entfernt den Service Worker während der Entwicklung', function () {
     expect($this->get('/service-worker')->content())->toBe($uninstall);
 });
 
+it('liefert Seiten in dem Format, mit dem App und Service Worker starten', function (string $url) {
+    $this->withoutVite();
+    preg_match('#^const PAGE_DATA = (/.+/);$#m', file_get_contents(resource_path('pwa/service-worker.js')), $pattern);
+
+    expect($this->get($url)->assertOk()->content())->toMatch($pattern[1])->toContain('<div id="app"></div>');
+})->with(['/post-erstellen/standard', '/impressum', '/datenschutz']);
+
 it('führt geteilte Inhalte ohne Service Worker zur Startseite statt in einen Fehler', function () {
     $this->post('/teilen', ['text' => 'Hallo'])->assertStatus(303)->assertRedirect(route('dashboard'));
 });

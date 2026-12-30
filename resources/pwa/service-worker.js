@@ -6,12 +6,25 @@ const SHARE_CACHE = 'pr0texter-share';
 /** Antworten, die über eine Weiterleitung kamen, lehnt der Browser für Seitenaufrufe ab. Eine Kopie nicht. */
 const unredirected = async (response) => new Response(await response.blob(), { status: response.status, headers: response.headers });
 
+/** Die Daten, mit denen die App startet. Fehlen sie oder haben sie das Format einer anderen Version, bleibt die Seite leer. */
+const PAGE_DATA = /<script[^>]*data-page[^>]*>([\s\S]*?)<\/script>/;
+const canStart = async (response) => PAGE_DATA.test(await response.clone().text());
+
 const load = async (request) => {
     const response = await fetch(request);
     if (!response.ok) throw new Error(`${response.status} ${request.url ?? request}`);
 
     return response;
 };
+
+/** Hat die laufende Version eine leere Seite gespeichert, kann dort niemand das Update bestätigen. */
+async function isStuck() {
+    const names = (await caches.keys()).filter((name) => name.startsWith('pr0texter-') && ![CACHE, SHARE_CACHE].includes(name));
+    const pages = await Promise.all(names.flatMap((name) => PRECACHE.editors.map(async (path) => (await caches.open(name)).match(path))));
+    const usable = await Promise.all(pages.filter(Boolean).map(canStart));
+
+    return usable.includes(false);
+}
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -20,10 +33,14 @@ self.addEventListener('install', (event) => {
             await Promise.all([
                 // Dateinamen enthalten einen Hash: Was die alte Version schon hat, muss nicht noch einmal übertragen werden.
                 ...PRECACHE.assets.map(async (url) => cache.put(url, (await caches.match(url)) ?? (await load(url)))),
-                ...[...PRECACHE.editors, ...PRECACHE.pages].map(async (path) =>
-                    cache.put(path, await unredirected(await load(new Request(path, { cache: 'no-store', credentials: 'omit' })))),
-                ),
+                ...[...PRECACHE.editors, ...PRECACHE.pages].map(async (path) => {
+                    const response = await load(new Request(path, { cache: 'no-store', credentials: 'omit' }));
+                    // Ohne Installation bleibt alles beim Alten, und der Browser versucht es später wieder.
+                    if (!(await canStart(response))) throw new Error(`${path} enthält keine Seitendaten`);
+                    await cache.put(path, await unredirected(response));
+                }),
             ]);
+            if (await isStuck()) await self.skipWaiting();
         })(),
     );
 });
@@ -71,7 +88,7 @@ async function inertia(request, { pathname }) {
         return await fetch(request);
     } catch (error) {
         const html = await (await cachedPage(pathname))?.text();
-        const json = html?.match(/<script[^>]*data-page[^>]*>([\s\S]*?)<\/script>/)?.[1];
+        const json = html?.match(PAGE_DATA)?.[1];
         if (!json) throw error;
 
         return new Response(json, { headers: { 'Content-Type': 'application/json', 'X-Inertia': 'true', Vary: 'X-Inertia' } });
