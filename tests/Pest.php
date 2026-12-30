@@ -1,5 +1,9 @@
 <?php
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
@@ -11,9 +15,21 @@
 |
 */
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// Login und Einstellungen sind in routes/web.php abgeschaltet. Nur diese Tests laden die Routen, damit der Code
+// dahinter geprüft bleibt, ohne dass die Anwendung selbst sie anbietet.
+pest()
+    ->beforeEach(function () {
+        Route::middleware('web')->group(function () {
+            require base_path('routes/settings.php');
+            require base_path('routes/auth.php');
+        });
+        Route::getRoutes()->refreshNameLookups();
+    })
+    ->in('Feature/Auth', 'Feature/Settings');
 
 /*
 |--------------------------------------------------------------------------
