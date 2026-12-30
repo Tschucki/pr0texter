@@ -22,7 +22,8 @@ updateAppearance('dark');
 
 <template>
     <div class="flex min-h-dvh flex-col">
-        <header class="bg-background/90 sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <!-- Muss deckend und ohne backdrop-blur bleiben: Sonst legt iOS ab 26 seinen eigenen Weichzeichner über die Kopfzeile. -->
+        <header class="bg-background sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)]">
             <div
                 class="flex h-14 items-center gap-2 pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] md:gap-3 md:px-6"
             >
