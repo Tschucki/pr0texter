@@ -99,7 +99,7 @@
 /* Schreiben auf dem Handy: Text in Bildschirmbreite statt der verkleinerten Leinwand. */
 .is-writing .post-canvas {
     width: 100%;
-    min-height: calc((100dvh - 8rem) / var(--canvas-zoom));
+    min-height: calc((100dvh - 8.5rem) / var(--canvas-zoom));
     padding: 24px;
     overflow-wrap: anywhere;
 }
